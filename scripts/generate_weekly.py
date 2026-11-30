@@ -67,11 +67,10 @@ def pick_questions(bank, used_ids):
                 by_year.setdefault(q["year"], []).append(i)
         
         # 优先选选项齐全的题目（题库里选项被截断又无法还原的不进周报）
+        # 该年若没有齐全的题，直接清空，避免主循环从残缺题里挑
         if qtype == "单项选择":
             for yr in list(by_year):
-                good = [i for i in by_year[yr] if has_complete_options(bank[i])]
-                if good:
-                    by_year[yr] = good
+                by_year[yr] = [i for i in by_year[yr] if has_complete_options(bank[i])]
         
         # 尽量每年选至少一题，不够的从随机年份补
         chosen = []
@@ -85,10 +84,10 @@ def pick_questions(bank, used_ids):
         
         # 不够就从剩余里随机补（包括重用已选题）
         if len(chosen) < count:
-            # 先尝试未用过的
+            # 先尝试未用过的（单选题必须选项齐全，避免 D 项被截断成单个字母的题漏进周报）
             remaining = []
             for yr in years:
-                remaining.extend(by_year.get(yr, []))
+                remaining.extend([i for i in by_year.get(yr, []) if has_complete_options(bank[i])])
             if len(remaining) >= count - len(chosen):
                 chosen.extend(random.sample(remaining, count - len(chosen)))
             else:
@@ -214,10 +213,10 @@ def generate_week_section(questions, week_num):
     html += f'      <div class="grade-label g9">📕 扬州中考英语真题 · 第{week_num}期</div>\n'
     
     type_labels = {
-        "单项选择": "单项选择（5题）· 2022-2025随机选题",
-        "词汇运用": "词汇运用（5题）· 2022-2025随机选题",
-        "句子翻译": "句子翻译（5题）· 2022-2025随机选题",
-        "书面表达": "书面表达（1题）· 2022-2025随机选题",
+        "单项选择": "单项选择（5题）· 2022-2026随机选题",
+        "词汇运用": "词汇运用（5题）· 2022-2026随机选题",
+        "句子翻译": "句子翻译（5题）· 2022-2026随机选题",
+        "书面表达": "书面表达（1题）· 2022-2026随机选题",
     }
     
     q_idx = 0
